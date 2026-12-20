@@ -1,5 +1,9 @@
 """Instant commands: a small English grammar matched before any model call.
 
+中文即时命令：本分支在入口处把中文短语归一化成下面的英文命令
+（见 zh.py），因此“向下滚动”“打开微信”等中文也能秒级执行，
+不调用模型。英文命令与自然语言请求的行为不变。
+
     open <app or folder>       -> open "<name>"
     scroll up|down [N]         -> scroll X Y 0 DY   (N notches of 3 lines, default 3)
     scroll down a [full] page | page down | scroll up 2 pages | half a page
@@ -206,6 +210,10 @@ def match(
     """
     if not isinstance(text, str) or "\n" in text.strip() or len(text) > MAX_TYPE_CHARS + 16:
         return None
+    # 中文即时命令归一化：中文短语 -> 等价英文短语，再走下面的原逻辑。
+    # 这里不改任何匹配分支；英文和自然语言原样通过。
+    from .zh import normalize as _zh_normalize
+    text = _zh_normalize(text)
     # Do this before stripping sentence punctuation: a final dot or ! may
     # belong to the address. Keep multi-part requests on the planner path.
     request = _POLITE.sub("", text.strip())
